@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Quiet Pines</title>
+<meta name="claude:search" content="Quiet Pines, a calm bonsai pruning game inside a living 3D watercolor painting. Choose one of three small painted scenes, a creek in a misty wooded valley, a mountainside or the seaside, and it grows to fill the page. Spin its overgrown pine, follow a red dragonfly to each wild shoot, and snip it with a pair of shears until the tree finds its shape, then go on to the next tree or choose another scene. Relaxing, no score or timer, with water sounds and plucked strings.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="A calm little game about trimming a pine. Pick a painted scene, follow the dragonfly, and snip the tree into shape.">
+<meta name="theme-color" content="#f2e9d6">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='3 3 58 58'%3E%3Cpath fill='%23b8321f' d='M5 6h54v53H5z'/%3E%3Cg fill='none' stroke='%23f2e9d6' stroke-width='4' stroke-linecap='round'%3E%3Cpath d='M20 48h24M32 48c-6-6 7-10 1-18M31 38l-9-3M34 34l9-2'/%3E%3Cpath stroke-width='7' d='M17 32h8M40 28h8M27 19h11'/%3E%3C/g%3E%3C/svg%3E">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Quiet Pines">
+<meta property="og:description" content="A calm little game about trimming a pine. Pick a painted scene, follow the dragonfly, and snip the tree into shape.">
+<meta property="og:url" content="https://itsbriancreates.github.io/quiet-pines/">
+<meta property="og:image" content="https://itsbriancreates.github.io/quiet-pines/preview.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Three small watercolor islands, a creek, a mountainside and a seashore, each with a pine tree, and a red dragonfly beside the title Quiet Pines.">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+/* One full-screen painting; on top of it, only the name of the game and of its three scenes on the first page, a mark to go back to them,
+   a mark for sound and, once a tree is finished, the way to the next one. */
+:root { --paper: #f2e9d6; --paper-low: #cfc8b4; --seal: #b8321f; --ink: #2b2a26; color-scheme: light; }
+html, body { height: 100%; margin: 0; overflow: hidden; background: linear-gradient(var(--paper) 40%, var(--paper-low)); overscroll-behavior: none; }
+#painting { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; outline: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+#painting:focus-visible { box-shadow: inset 0 0 0 2px var(--seal); }
+#title { position: absolute; left: 0; right: 0; margin: 0; text-align: center; font: italic 48px/1 "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; letter-spacing: .015em; color: var(--ink); transform: translateY(-50%); filter: url(#ink); -webkit-user-select: none; user-select: none; }
+#home button, #other { font: italic 28px/1.4 "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; letter-spacing: .01em; color: var(--ink); -webkit-tap-highlight-color: transparent; }
+#next { position: fixed; left: 50%; bottom: max(9.2vh, 74px); width: 292px; height: 92px; margin: 0 0 0 -146px; padding: 0; border: 0; background: none; color: var(--ink); cursor: pointer; opacity: 0; visibility: hidden; transform: translateY(10px); -webkit-tap-highlight-color: transparent; }
+#next.on { opacity: 1; visibility: visible; transform: none; transition: opacity .9s ease-out, transform .9s ease-out; }
+#next svg { position: absolute; display: block; }
+#next .tag { inset: 0; width: 100%; height: 100%; overflow: visible; }
+#next .seal { left: 25px; top: 21px; width: 50px; height: 50px; color: var(--seal); transform: rotate(-3deg); }
+#next .words { position: absolute; left: 92px; top: 0; font: italic 29px/92px "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; letter-spacing: .01em; white-space: nowrap; }
+#next .arrow { right: 24px; top: 33px; width: 42px; height: 26px; transition: transform .35s ease-out; }
+#next.on:hover .arrow { animation: none; transform: translateX(7px); }
+#next .tag path { fill: #f6eedc; }
+#next.on .tag path { animation: flush 5.6s 2.3s ease-in-out infinite; } /* once the dragonfly lands, it reddens the way a branch does */
+#next.on .arrow { animation: nudge 5.6s 2.3s ease-in-out infinite; }
+@keyframes flush { 0%, 62%, 100% { fill: #f6eedc; } 16%, 34% { fill: #ee9576; } }
+@keyframes nudge { 0%, 62%, 100% { transform: none; } 16%, 34% { transform: translateX(7px); } }
+#next:focus-visible { outline: 2px solid var(--ink); outline-offset: 6px; border-radius: 10px; }
+#other { position: fixed; left: 50%; bottom: max(3.2vh, 18px); width: 190px; height: 44px; margin: 0 0 0 -95px; padding: 0; border: 0; background: none; font-size: 20px; line-height: 44px; cursor: pointer; opacity: 0; visibility: hidden; transform: translateY(8px); }
+#other.on { opacity: 1; visibility: visible; transform: none; transition: opacity .9s .7s ease-out, transform .9s .7s ease-out; }
+#other svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+#other svg path { fill: #f3ead6; fill-opacity: .93; transition: fill .3s; }
+#other:hover svg path { fill: #fbf5e6; }
+#other span { position: relative; }
+#other:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; border-radius: 8px; }
+/* the first page: each scene is a button, as large as the scene, with its name underneath */
+#home { position: fixed; inset: 0; pointer-events: none; visibility: hidden; opacity: 0; transition: opacity .35s ease-out, visibility 0s .35s; }
+#home.on { visibility: visible; opacity: 1; transition: opacity .6s ease-out; }
+#home button { position: absolute; padding: 0; border: 0; background: none; cursor: pointer; touch-action: none; -webkit-user-select: none; user-select: none; pointer-events: none; opacity: 0; outline: none; }
+#home button.in { opacity: 1; pointer-events: auto; transition: opacity 1.4s ease-out; }
+#home .name { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); padding: 0 4px; white-space: nowrap; text-shadow: 0 0 10px var(--paper), 0 0 10px var(--paper), 0 0 4px var(--paper); }
+#home .name::after { content: ""; position: absolute; left: 0; right: 0; bottom: 1px; height: 3px; border-radius: 60% 40% 55% 45% / 100% 60% 100% 60%; background: var(--seal); transform: scaleX(0) rotate(-.6deg); transform-origin: 0 50%; transition: transform .45s cubic-bezier(.3, .7, .3, 1); }
+#home button:hover .name::after, #home button:focus-visible .name::after { transform: scaleX(1) rotate(-.6deg); }
+#home button:focus-visible .name { outline: 2px solid var(--ink); outline-offset: 5px; border-radius: 6px; }
+#home .stamp { position: absolute; left: calc(100% + 7px); top: 7px; width: 27px; height: 27px; color: var(--seal); transform: rotate(-4deg); display: none; }
+#home .done .stamp { display: block; }
+#mute, #back { position: fixed; left: max(2.2vw, 10px); bottom: max(2.6vh, 12px); width: 48px; height: 48px; padding: 10px; border: 0; border-radius: 50%; background: radial-gradient(closest-side, rgb(243 234 214 / .8) 45%, rgb(243 234 214 / 0)); color: var(--ink); cursor: pointer; opacity: .62; transition: opacity .25s; }
+#back { margin-left: 50px; opacity: 0; visibility: hidden; }
+#back.on { opacity: .62; visibility: visible; transition: opacity .6s; }
+#mute:hover, #back.on:hover { opacity: .95; }
+#mute:focus-visible, #back.on:focus-visible { outline: 2px solid var(--ink); outline-offset: 0; opacity: .95; }
+#mute svg, #back svg { display: block; width: 100%; height: 100%; }
+#mute .off, #mute[aria-pressed="true"] .on { display: none; }
+#mute[aria-pressed="true"] .off { display: inline; }
+#note { position: fixed; inset: 0; display: grid; place-items: center; padding: 24px; text-align: center; font: 18px/1.5 Georgia, serif; color: var(--ink); }
+#note[hidden] { display: none; }
+@media (max-width: 560px) { #next { bottom: 116px; } #other { bottom: 68px; } #home button { font-size: 25px; } } /* clear of the marks in the corner */
+@media (prefers-reduced-motion: reduce) { #next, #next.on, #next .arrow, #other.on, #home, #home.on, #home button.in, #home .name::after { transition: none; } #next.on .tag path { animation: none; fill: #f3b79c; } #next.on .arrow { animation: none; } }
+</style>
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js" } }</script>
+</head>
+<body>
+<canvas id="painting" tabindex="-1" role="application" aria-label="Three small painted scenes, each with a pine to trim."></canvas>
+<nav id="home" aria-label="Choose a scene">
+  <h1 id="title">Quiet Pines</h1>
+  <button type="button" aria-label="Creek"><span class="name">Creek<svg class="stamp" viewBox="0 0 64 64" aria-hidden="true"><use href="#pine-seal"/></svg></span></button>
+  <button type="button" aria-label="Mountain"><span class="name">Mountain<svg class="stamp" viewBox="0 0 64 64" aria-hidden="true"><use href="#pine-seal"/></svg></span></button>
+  <button type="button" aria-label="Seaside"><span class="name">Seaside<svg class="stamp" viewBox="0 0 64 64" aria-hidden="true"><use href="#pine-seal"/></svg></span></button>
+</nav>
+<button id="next" type="button" tabindex="-1">
+  <svg class="tag" viewBox="0 0 292 92" aria-hidden="true"><defs><filter id="worn" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency=".16" numOctaves="2" seed="4" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="3.2"/></filter><filter id="ink" x="-4%" y="-20%" width="108%" height="140%"><feTurbulence type="fractalNoise" baseFrequency=".07" numOctaves="2" seed="11" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.2"/></filter><filter id="torn" x="-6%" y="-12%" width="112%" height="124%"><feTurbulence type="fractalNoise" baseFrequency=".035 .09" numOctaves="3" seed="9" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="13"/></filter></defs>
+  <path filter="url(#torn)" d="M8 14C60 7 226 6 284 12c4 22 4 46 0 67-60 7-214 8-276 1-4-20-4-46 0-66z"/></svg>
+  <svg class="seal" viewBox="0 0 64 64" aria-hidden="true"><g filter="url(#worn)"><g id="pine-seal"><path fill="currentColor" d="M5 6h54v53H5z"/><path fill="none" stroke="#f2e9d6" stroke-width="1.6" d="M10 11h44v43H10z"/><g fill="none" stroke="#f2e9d6" stroke-width="3.2" stroke-linecap="round"><path d="M20 46h24M32 46c-6-6 7-10 1-17M31 37l-9-3M34 33l9-2"/><path stroke-width="5.4" d="M18 32h7M40 29h7M28 21h9"/></g></g></g></svg>
+  <span class="words">Next tree</span>
+  <svg class="arrow" viewBox="0 0 42 26" aria-hidden="true"><g filter="url(#worn)" fill="currentColor"><path d="M1 12.400C11 10.200 24 10.600 36 11.800l.6 2.500C25 14 12 14.500 1.500 15.600z"/><path d="M25.500 2.600c4 4.200 8.500 7.400 15 10.200-6 2.800-10.700 6-14.300 10.800l-2-1.700c2.700-3.700 5.700-6.500 9.300-8.900-3.900-2.500-7.200-5.200-9.900-8.700z"/></g></svg>
+</button>
+<button id="other" type="button" tabindex="-1"><svg viewBox="0 0 190 44" aria-hidden="true"><path filter="url(#worn)" d="M5 7C40 3 150 3 185 6c3 10 3 22 0 32-36 4-142 4-180 1-3-10-3-22 0-32z"/></svg><span>Choose a scene</span></button>
+<button id="back" type="button" tabindex="-1" aria-label="Back to the three scenes" title="All scenes">
+  <svg viewBox="0 0 28 28" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path stroke-width="2.300" d="M23.200 14.300c-5.500-.5-11.300-.5-17.600-.1"/><path stroke-width="2.100" d="M12.300 6.600c-1.900 3.100-4.200 5.600-7.200 7.700 3 1.600 5.300 3.800 7.500 7"/></svg>
+</button>
+<button id="mute" type="button" aria-label="Mute sound" aria-pressed="false" title="Mute">
+  <svg viewBox="0 0 28 28" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path fill="currentColor" stroke-width="1.4" d="M4 11.2c1.500-.3 3-.2 4.400-.1 1.900-1.700 3.700-3.500 5.800-4.800.5 5 .4 10.200 0 15.300-2-1.200-3.900-2.900-5.700-4.700-1.500.1-3 .1-4.400-.1-.3-1.800-.3-3.700-.1-5.600z"/><g class="on" stroke-width="2"><path d="M18 10.500c1.500 2 1.600 4.800.1 7"/><path d="M21.400 7.700c3 3.600 3.100 8.900.2 12.600"/></g><path class="off" stroke-width="2.100" d="M18.600 11c1.900 2 3.800 4 5.800 5.900M24.300 10.900c-1.900 2.100-3.800 4.100-5.600 6.200"/></svg>
+</button>
+<p id="note" hidden>This painting needs WebGL 2, which this browser has switched off. Try it in a recent Chrome, Safari, Edge or Firefox.</p>
+<script>
+if (!document.createElement('canvas').getContext('webgl2')) document.getElementById('note').hidden = false;
+</script>
+<script type="module" src="js/main.js" onerror="const n=document.getElementById('note'); if (n.hidden) { n.textContent='Part of the painting did not load. Reload the page to try again.'; n.hidden=false; }"></script>
+</body>
+</html>

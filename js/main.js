@@ -71,18 +71,21 @@ function aim(c, s, az, el, zoom = 1, k = 1, cx = 0, cy = 0) {
 }
 function placeCamera(k, cx, cy) { const v = aim(cam, stage, orbit.az, orbit.el, orbit.zoom, k, cx, cy); orbit.base = v.base; orbit.target.set(v.x, v.y, 0); }
 // How finely to paint. A change of resolution nudges every brush stroke, so it is settled while the picture is
-// painting in, and only touched mid-game if the machine is really struggling. The first page, with its three scenes, has its own.
-const TOP = matchMedia('(pointer: coarse)').matches ? 1.3e6 : 2.3e6, most = { page: TOP, scene: TOP };
+// painting in, and only touched mid-game if the machine is really struggling. The first page has its own: small pictures
+// show every softness, and they sway slowly, so there a slow machine first draws half as often, and only then less finely.
+const touch = matchMedia('(pointer: coarse)').matches, TOP = touch ? { page: 2.0e6, scene: 1.3e6 } : { page: 4.2e6, scene: 2.3e6 }, most = { ...TOP };
 const tune = {
-  on: 'page', sum: 0, n: 0, bad: 0, good: 0,
+  on: 'page', sum: 0, n: 0, bad: 0, good: 0, half: false,
   tick(s) {
-    const slow = game.phase === 'play' || game.phase === 'done'; if (game.phase === 'open' || game.phase === 'close') return; // on its way from one to the other
+    const slow = game.phase === 'play' || game.phase === 'done', page = game.phase === 'home'; if (game.phase === 'open' || game.phase === 'close') return; // on its way from one to the other
     this.sum += s; if (++this.n < (slow ? 60 : 24)) return; const avg = this.sum / this.n; this.sum = this.n = 0;
-    if (U.uTime.value < 1.4) return; this.bad = avg > (slow ? .030 : .0205) ? this.bad + 1 : 0; this.good = avg < .0175 ? this.good + 1 : 0;
-    if (this.bad >= (slow ? 3 : 2) && most[this.on] > 4e5) { most[this.on] *= .76; this.bad = 0; resize(); }
+    if (U.uTime.value < 1.4) return; const limit = slow ? .030 : page && this.half ? .040 : .0205; this.bad = avg > limit ? this.bad + 1 : 0; this.good = avg < limit * .87 ? this.good + 1 : 0;
+    if (this.bad < (slow ? 3 : 2)) return; this.bad = 0;
+    if (page && !this.half) { this.half = true; return; }
+    const least = !page ? 4e5 : avg > .065 ? 6e5 : clamp(innerWidth * innerHeight, 1.3e6, TOP.scene); if (most[this.on] > least) { most[this.on] = Math.max(least, most[this.on] * .76); resize(); }
   },
   fresh(on = this.on) { // new paper: try for more detail
-    const now = most[this.on]; this.sum = this.n = this.bad = 0; if (this.good > 12 && now < TOP) most[this.on] = Math.min(TOP, now / .76); this.good = 0; this.on = on; if (most[on] !== now) resize();
+    const now = most[this.on]; this.sum = this.n = this.bad = 0; if (this.good > 12 && now < TOP[this.on]) most[this.on] = Math.min(TOP[this.on], now / .76); this.good = 0; this.on = on; if (most[on] !== now) resize();
   },
 };
 function resize() { painter.resize(Math.max(1, innerWidth), Math.max(1, innerHeight), Math.min(devicePixelRatio || 1, 2), most[tune.on]); placeCamera(); setOut(); }
@@ -456,12 +459,13 @@ function draw() {
   painter.render(views, eye, tools, busy ? stage.glow * (game.phase === 'close' ? 1 - smooth(0, 2.4, U.uTime.value - game.t0) : 1) : 0);
 }
 function frame(now) {
-  requestAnimationFrame(frame); const raw = (now - prev) / 1000; prev = now; const dt = Math.min(.04, Math.max(.001, raw)); if (!window.garden.paused) step(dt); draw();
-  const s = unmade(), making = s && (game.phase === 'home' ? 9 : game.phase === 'play' && !game.snip && raw < .030 ? 1.2 : 0); if (making) lay(s, performance.now() + making);
-  if (raw < .2 && !document.hidden && !(making > 2)) tune.tick(raw);
+  requestAnimationFrame(frame); const raw = (now - prev) / 1000, s = unmade(), skip = game.phase === 'home' && (s || tune.half) && raw < .029; // on the first page, every other frame may be left out
+  if (!skip) { prev = now; if (!window.garden.paused) step(Math.min(.04, Math.max(.001, raw))); draw(); }
+  const making = s && (game.phase === 'home' ? 9 : game.phase === 'play' && !game.snip && raw < .030 ? 1.2 : 0); if (making) lay(s, performance.now() + making);
+  if (!skip && raw < .2 && !document.hidden && !(making > 2)) tune.tick(raw);
 }
 renderer.setClearColor(0x000000, 0);
-window.garden = { cam, at: (w, p) => { const q = worldOf(w, p || w.cut).project(cam); return [(q.x * .5 + .5) * innerWidth, (.5 - q.y * .5) * innerHeight]; }, game, get tree() { return tree; }, get level() { return level; }, get stage() { return stage; }, get eye() { return eye; }, orbit, U, step, draw, snip, sound, get world() { return world; }, get place() { return place; }, stages, lay, begin, choose, goHome, painter, renderer, fly, shears, blush, flight, next, picks };
+window.garden = { cam, at: (w, p) => { const q = worldOf(w, p || w.cut).project(cam); return [(q.x * .5 + .5) * innerWidth, (.5 - q.y * .5) * innerHeight]; }, game, get tree() { return tree; }, get level() { return level; }, get stage() { return stage; }, get eye() { return eye; }, orbit, U, step, draw, snip, sound, get world() { return world; }, get place() { return place; }, stages, lay, begin, choose, goHome, painter, renderer, fly, shears, blush, flight, next, picks, tune };
 const boot = saved => { // a page that is reloaded in the middle of a tree goes straight back to it
   resize(); const n = saved?.level != null && !saved.home ? saved.level % 3 : -1; lay(stages[Math.max(0, n)]);
   if (n >= 0) { const s = stages[n]; if (saved.cuts?.length < s.tree.wilds.length) for (const i of saved.cuts) { const w = s.tree.wilds.find(x => x.idx === i); if (w) { w.cutDone = true; s.cuts.push(i); s.F[i].x = 1; w.group.body = { done: true }; s.M[i].makeTranslation(0, -60, 0); } } begin(s); }

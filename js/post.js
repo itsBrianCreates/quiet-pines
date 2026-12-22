@@ -21,7 +21,7 @@ export class Painter {
     this.r = renderer;
     const v2 = () => ({ value: new THREE.Vector2() });
     this.paper = new Pass(/* glsl */`uniform sampler2D t; void main(){ gl_FragColor=texture2D(t,vUv); }`, { t: { value: null } });
-    this.wu = { uScene: { value: null }, uDepth: { value: null }, uNF: v2(), uVP: { value: new THREE.Matrix4() }, uRip: { value: Array.from({ length: 8 }, () => new THREE.Vector4(0, 0, -99, 0)) } };
+    this.wu = { uScene: { value: null }, uDepth: { value: null }, uNF: v2(), uVP: { value: new THREE.Matrix4() }, uRip: { value: Array.from({ length: 16 }, () => new THREE.Vector4(0, 0, -99, 0)) } };
     this.waterScene = new THREE.Scene(); this.none = new THREE.Scene();
     this.water = [waterMat(this.wu), waterMat(this.wu, true)].map(m => { const w = new THREE.Mesh(new THREE.BufferGeometry(), m); w.frustumCulled = false; w.visible = false; this.waterScene.add(w); return w; }); // running water, and the sea
 

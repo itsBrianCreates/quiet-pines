@@ -118,7 +118,7 @@ function poseGroups(t, dt, { tree, M, F, wind } = stage) {
 
 // ---------------------------------------------------------------- ripples
 let ripN = 0;
-const ripple = (x, z, a = 1) => { painter.wu.uRip.value[ripN++ % 8].set(x, z, U.uTime.value, a); };
+const ripple = (x, z, a = 1) => { painter.wu.uRip.value[ripN++ % 16].set(x, z, U.uTime.value, a); };
 const later = []; const after = (s, f) => later.push({ t: U.uTime.value + s, f });
 
 // ---------------------------------------------------------------- what happens to a cut shoot

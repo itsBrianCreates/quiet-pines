@@ -358,7 +358,7 @@ void main(){ vW=position; vA=aW; vT=aT;
 #endif
   gl_Position=projectionMatrix*viewMatrix*vec4(vW,1.); }`,
 SWELL + /* glsl */`
-uniform sampler2D uScene; uniform highp sampler2D uDepth; uniform vec2 uNF; uniform mat4 uVP; uniform vec4 uRip[8];
+uniform sampler2D uScene; uniform highp sampler2D uDepth; uniform vec2 uNF; uniform mat4 uVP; uniform vec4 uRip[16];
 varying vec3 vW, vA; varying vec2 vT;
 float lin(float d){ float z=d*2.-1.; return 2.*uNF.x*uNF.y/(uNF.y+uNF.x-z*(uNF.y-uNF.x)); }
 void main(){
@@ -370,7 +370,7 @@ void main(){
   mp-=(cameraPosition-vW)*vW.y/max(cameraPosition.y-vW.y,.1); // the painted edge lies on the still surface, however the swell lifts it
 #endif
   float m=smoothstep(.42,.95,maskAt(mp)); if(m<.02) discard;
-  float t=uTime;
+  float t=uTime, ringLod=log2(max(1.,length(fwidth(vW.xz))*280.));
 #ifdef SEA
   // the same strokes, but laid along the shore and carried in with the swell
   float ph=vA.x*2.5+t*1.05+.6*sin(vA.y*.7)+.35*sin(vA.y*1.9+1.3), crest=.5+.5*sin(ph);
@@ -394,11 +394,20 @@ void main(){
 #ifdef SEA
   float dh=(swell(vA.x+.05,vA.y,t)-swell(vA.x-.05,vA.y,t))*10.; N.xz-=vT*dh*1.3;
 #endif
-  float ringL=0.;
-  for(int i=0;i<8;i++){ vec4 r=uRip[i]; float age=t-r.z; if(r.w<=0.||age>4.) continue;
+  // rings: brush strokes laid round the place that was touched, carried outward as they spread, breaking up as the brush runs dry
+  float ringL=0., ringD=0., ringG=0., ringB=0.;
+  for(int i=0;i<16;i++){ vec4 r=uRip[i]; float age=t-r.z; if(r.w<=0.||age>4.) continue;
     vec2 dv=vW.xz-r.xy; float d=length(dv), x=d-age*.75, w=exp(-x*x*70.)*exp(-age*1.15)*r.w;
     float w2=exp(-pow(d-age*.75+.22,2.)*90.)*exp(-age*1.3)*r.w*.6;
-    N.xz+=dv/max(d,.01)*(w-w2)*1.3*sin(x*30.); ringL+=w+w2; }
+    N.xz+=dv/max(d,.01)*(w-w2)*1.3*sin(x*30.);
+    if(x>.30||x<-.62) continue;
+    float a=atan(dv.y,dv.x)/6.28318, sd=fract(r.z*.731+r.x*.37), wet=exp(-age*RING_DRY)*min(r.w,1.);
+    x+=(textureLod(uNoise,vec2(a*2.+sd,sd*3.7),1.).b-.5)*.07*smoothstep(.10,.70,d); // no circle drawn by hand is quite round
+    float later=smoothstep(.18,.60,age), crest=exp(-x*x*mix(300.,420.,later))+later*(.60*exp(-pow(x+.19,2.)*420.)+.30*exp(-pow(x+.36,2.)*420.));
+    float hair=textureLod(uNoise,vec2(a*2.+sd*5.1,x*.60+sd),ringLod).b, load=textureLod(uNoise,vec2(a*3.+sd*2.3,sd*7.9+x*.2),1.).b; // the hairs of the brush, and how much paint it holds along the way
+    float on=smoothstep(.42,.66,crest*(.30+.62*sqrt(wet))+((hair-.5)*.75+(load-.5)*.55)*smoothstep(.02,.30,crest)*smoothstep(.02,.40,d));
+    on*=mix(.42,.88,sqrt(wet))*mix(.62,1.,smoothstep(.34,.62,load))*smoothstep(.03,.22,wet); if(on>ringL){ ringL=on; ringB=hair; }
+    ringD=max(ringD,exp(-pow(x+.09,2.)*260.)*wet*later); ringG+=w; }
   N=normalize(N);
   vec2 off=N.xz*.030*clamp(thick*1.5,0.,1.);
   if(texture2D(uDepth,uv+off).r<gl_FragCoord.z) off=vec2(0.);
@@ -436,16 +445,15 @@ void main(){
   c=mix(c,vec3(.965,.965,.925)*mix(.80,1.,sh),clamp(max(max(brk,wash),cap),0.,.94));
 #endif
 #ifdef SEA
-  ringL=min(1.,ringL*1.9)*1.35; // a tap has to show among the waves
-#else
-  ringL=clamp(ringL,0.,1.);
+  ringL=min(1.,ringL*1.15); ringD*=1.3; // a tap has to show among the waves
 #endif
-  c=mix(c,vec3(.93,.97,.93),ringL*.62);
+  c*=1.-vec3(.34,.22,.17)*ringD; c=mix(c,vec3(.93,.97,.93),min(ringG,1.)*.14); // a little light and shade under the strokes
+  c=mix(c,mix(uWatL*1.12,vec3(.95,.975,.94),smoothstep(.36,.62,ringB))*mix(.84,1.,sh),ringL);
   c=mix(c,vec3(.80,.87,.78),smoothstep(.10,.0,thick)*smoothstep(.35,.6,s2)*.55);
   c+=vec3(.05,.035,0.)*uGlow;
   c=mix(paperCol(uv),c,m);
-  gl_FragColor=vec4(c,.75);
-}`, { uniforms: extra, defines: sea ? { SEA: 1 } : {} });
+  gl_FragColor=vec4(c,.75-.30*ringL);
+}`, { uniforms: extra, defines: sea ? { SEA: 1, RING_DRY: '.9' } : { RING_DRY: '1.1' } });
 
 // ------------------------------------------------------------------ dragonfly and shears
 // Laid into the picture after the water and before the brushwork, so the same brush paints them.

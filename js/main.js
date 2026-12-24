@@ -95,7 +95,7 @@ addEventListener('resize', resize);
 const tmp = { a: new THREE.Matrix4(), b: new THREE.Matrix4(), q: new THREE.Quaternion(), q2: new THREE.Quaternion() };
 const groundY = (x, z) => world.groundY(x, z), wetAt = (x, z) => world.wetAt(x, z), solidY = (x, z, b) => world.solidY(x, z, b), nearStream = (x, z) => world.near(x, z);
 const paper = { from: [V(), V()], to: [V(), V()], page: PLACES.creek.paper }; // page: the sheet that the first page is painted on
-const turnPaper = p => { paper.from[0].copy(U.uPapA.value); paper.from[1].copy(U.uPapB.value); paper.to[0].set(...p[0]); paper.to[1].set(...p[1]); };
+const turnPaper = p => { paper.from[0].copy(U.uPapA.value); paper.from[1].copy(U.uPapB.value); paper.to[0].set(...p[0]); paper.to[1].set(...p[1]); const top = `rgb(${p[1].map((v, i) => Math.round(v * 255 - 4 - i * 2))})`; document.documentElement.style.setProperty('--top', top); document.querySelector('meta[name=theme-color]').content = top; }; // (the edges are painted a little darker)
 const blendPaper = k => { U.uPapA.value.lerpVectors(paper.from[0], paper.to[0], k); U.uPapB.value.lerpVectors(paper.from[1], paper.to[1], k); };
 // go to a place to work on its tree
 function enter(s) {
@@ -282,15 +282,16 @@ next.addEventListener('click', moveOn);
 
 // ---------------------------------------------------------------- the first page: three small scenes to choose from
 const page = new THREE.PerspectiveCamera(25, 1, 2, 40), picks = [...home.querySelectorAll('button')], NEAT = .36; let eye = page, over = null; // page: the dragonfly is seen through it, and never turns
-function setOut() { // side by side, or one above the other on a tall sheet
-  const W = Math.max(1, innerWidth), H = Math.max(1, innerHeight), tall = W < H * .82, size = tall ? Math.max(30, Math.min(W * .092, 50)) : Math.max(28, Math.min(W * .04, H * .075, 60)), head = tall ? size * 1.9 : size * 1.7; // the name of the game is written above them
-  const room = tall ? (H - 48 - head) / 3 : H, u = tall ? Math.min(W / 9.4, (room - 26) / 7.5) : Math.min(W / 3 / 9.0, (H - head) / 9.4), mid = Math.max(H * .52, head + u * 4.6), gap = tall ? room : Math.min(W / 3, u * 11.5); // u: css pixels to a metre
+function setOut() { // side by side, or one above the other on a tall sheet, clear of a notch and of the bar along the bottom
+  const edge = getComputedStyle(home), T = parseFloat(edge.paddingTop) || 0, B = parseFloat(edge.paddingBottom) || 0;
+  const W = Math.max(1, innerWidth), H = Math.max(1, innerHeight), tall = W < H * .82, size = tall ? Math.max(30, Math.min(W * .092, 50)) : Math.max(28, Math.min(W * .04, H * .075, 60)), head = T + size * (tall ? 1.9 : 1.7); // the name of the game is written above them
+  const room = tall ? (H - 48 - B * .6 - head) / 3 : H, u = tall ? Math.min(W / 9.4, (room - 26) / 7.5) : Math.min(W / 3 / 9.0, (H - head) / 9.4), mid = Math.max(H * .52, head + u * 4.6), gap = tall ? room : Math.min(W / 3, u * 11.5); // u: css pixels to a metre
   stages.forEach((s, i) => {
     const x = tall ? W / 2 : W / 2 + (i - 1) * gap, y = tall ? head + room * i + u * 3.8 : mid, v = viewOf(s), a = i ? x - gap / 2 : 0, b = i < 2 ? x + gap / 2 : W, w = Math.min(tall ? W : gap, u * 9.4), h = tall ? room : u * 8.6, top = tall ? head + room * i : y - u * 3.9;
     s.seat = { k: u * 2 * v.base * v.t / H, x: (x - u * .6 * (s.place.mid?.[0] || 0)) / W * 2 - 1, y: 1 - y / H * 2, wide: s.place.small[1] / (v.base * v.t), box: tall ? null : [Math.max(0, a - gap * .2) / W, 0, (b - a + gap * .4) / W, 1] };
     Object.assign(picks[i].style, { left: `${x - w / 2}px`, top: `${top}px`, width: `${w}px`, height: `${h}px` });
   });
-  Object.assign(title.style, { fontSize: `${size}px`, top: `${tall ? head * .56 : mid - u * 4.6 - size * .95}px` }); aim(page, stages[0], 0, .2);
+  Object.assign(title.style, { fontSize: `${size}px`, top: `${tall ? T + size * 1.064 : mid - u * 4.6 - size * .95}px` }); aim(page, stages[0], 0, .2);
 }
 const spots = picks.map((el, i) => ({ idx: i, group: {}, near: .55, spot: () => { const b = el.firstElementChild.getBoundingClientRect(); return [b.right + (stages[i].done ? 46 : 13), b.top + b.height * .40]; } })), away = { idx: 0, group: {}, near: .55, spot: () => [innerWidth * .62, -140] };
 const land = (to, dur) => { flight.from = fly.position.clone(); flight.to = to; flight.t = 0; flight.on = false; flight.dur = dur; };
@@ -470,7 +471,7 @@ const boot = saved => { // a page that is reloaded in the middle of a tree goes 
   resize(); const n = saved?.level != null && !saved.home ? saved.level % 3 : -1; lay(stages[Math.max(0, n)]);
   if (n >= 0) { const s = stages[n]; if (saved.cuts?.length < s.tree.wilds.length) for (const i of saved.cuts) { const w = s.tree.wilds.find(x => x.idx === i); if (w) { w.cutDone = true; s.cuts.push(i); s.F[i].x = 1; w.group.body = { done: true }; s.M[i].makeTranslation(0, -60, 0); } } begin(s); }
   else openPage();
-  { const s = stages[Math.max(0, n)]; cast(s, shadowRT); const was = s.mini; s.mini = false; aim(cam, s, .12, .25); picture(s, cam, null, null, 1); painter.warm([s.view], cam, tools); s.mini = was; } draw();
+  { const s = stages[Math.max(0, n)]; cast(s, shadowRT); const was = s.mini; s.mini = false; aim(cam, s, .12, .25); picture(s, cam, null, null, 1); painter.warm([s.view], cam, tools); s.mini = was; } draw(); document.getElementById('wait').classList.add('gone');
   requestAnimationFrame(n => { prev = n; requestAnimationFrame(frame); });
 };
 const hot = window.claude?.hot; hot?.snapshot?.(() => ({ level, cuts: game.cuts, home: game.phase === 'home' || game.phase === 'close' })); hot?.ready ? hot.ready(boot) : boot(hot?.data);

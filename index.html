@@ -4,9 +4,12 @@
 <meta charset="utf-8">
 <title>Quiet Pines</title>
 <meta name="claude:search" content="Quiet Pines, a calm bonsai pruning game inside a living 3D watercolor painting. Choose one of three small painted scenes, a creek in a misty wooded valley, a mountainside or the seaside, and it grows to fill the page. Spin its overgrown pine, follow a red dragonfly to each wild shoot, and snip it with a pair of shears until the tree finds its shape, then go on to the next tree or choose another scene. Relaxing, no score or timer, with water sounds and plucked strings.">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="description" content="A calm little game about trimming a pine. Pick a painted scene, follow the dragonfly, and snip the tree into shape.">
 <meta name="theme-color" content="#f2e9d6">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='3 3 58 58'%3E%3Cpath fill='%23b8321f' d='M5 6h54v53H5z'/%3E%3Cg fill='none' stroke='%23f2e9d6' stroke-width='4' stroke-linecap='round'%3E%3Cpath d='M20 48h24M32 48c-6-6 7-10 1-18M31 38l-9-3M34 34l9-2'/%3E%3Cpath stroke-width='7' d='M17 32h8M40 28h8M27 19h11'/%3E%3C/g%3E%3C/svg%3E">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Quiet Pines">
@@ -21,7 +24,7 @@
 /* One full-screen painting; on top of it, only the name of the game and of its three scenes on the first page, a mark to go back to them,
    a mark for sound and, once a tree is finished, the way to the next one. */
 :root { --paper: #f2e9d6; --paper-low: #cfc8b4; --seal: #b8321f; --ink: #2b2a26; color-scheme: light; }
-html, body { height: 100%; margin: 0; overflow: hidden; background: linear-gradient(var(--paper) 40%, var(--paper-low)); overscroll-behavior: none; }
+html, body { height: 100%; margin: 0; overflow: hidden; background: var(--top, var(--paper)) linear-gradient(var(--paper) 40%, var(--paper-low)); overscroll-behavior: none; transition: background-color 1.6s; } /* --top: the colour along the top of the picture, for the strip behind a phone's clock */
 #painting { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; outline: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
 #painting:focus-visible { box-shadow: inset 0 0 0 2px var(--seal); }
 #title { position: absolute; left: 0; right: 0; margin: 0; text-align: center; font: italic 48px/1 "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; letter-spacing: .015em; color: var(--ink); transform: translateY(-50%); filter: url(#ink); -webkit-user-select: none; user-select: none; }
@@ -48,7 +51,7 @@ html, body { height: 100%; margin: 0; overflow: hidden; background: linear-gradi
 #other span { position: relative; }
 #other:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; border-radius: 8px; }
 /* the first page: each scene is a button, as large as the scene, with its name underneath */
-#home { position: fixed; inset: 0; pointer-events: none; visibility: hidden; opacity: 0; transition: opacity .35s ease-out, visibility 0s .35s; }
+#home { position: fixed; inset: 0; padding: env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px); /* (main.js reads these to stay clear of a notch) */ pointer-events: none; visibility: hidden; opacity: 0; transition: opacity .35s ease-out, visibility 0s .35s; }
 #home.on { visibility: visible; opacity: 1; transition: opacity .6s ease-out; }
 #home button { position: absolute; padding: 0; border: 0; background: none; cursor: pointer; touch-action: none; -webkit-user-select: none; user-select: none; pointer-events: none; opacity: 0; outline: none; }
 #home button.in { opacity: 1; pointer-events: auto; transition: opacity 1.4s ease-out; }
@@ -58,7 +61,7 @@ html, body { height: 100%; margin: 0; overflow: hidden; background: linear-gradi
 #home button:focus-visible .name { outline: 2px solid var(--ink); outline-offset: 5px; border-radius: 6px; }
 #home .stamp { position: absolute; left: calc(100% + 7px); top: 7px; width: 27px; height: 27px; color: var(--seal); transform: rotate(-4deg); display: none; }
 #home .done .stamp { display: block; }
-#mute, #back { position: fixed; left: max(2.2vw, 10px); bottom: max(2.6vh, 12px); width: 48px; height: 48px; padding: 10px; border: 0; border-radius: 50%; background: radial-gradient(closest-side, rgb(243 234 214 / .8) 45%, rgb(243 234 214 / 0)); color: var(--ink); cursor: pointer; opacity: .62; transition: opacity .25s; }
+#mute, #back { position: fixed; left: max(2.2vw, 10px, env(safe-area-inset-left, 0px)); bottom: max(2.6vh, 12px, env(safe-area-inset-bottom, 0px)); width: 48px; height: 48px; padding: 10px; border: 0; border-radius: 50%; background: radial-gradient(closest-side, rgb(243 234 214 / .8) 45%, rgb(243 234 214 / 0)); color: var(--ink); cursor: pointer; opacity: .62; transition: opacity .25s; }
 #back { margin-left: 50px; opacity: 0; visibility: hidden; }
 #back.on { opacity: .62; visibility: visible; transition: opacity .6s; }
 #mute:hover, #back.on:hover { opacity: .95; }
@@ -67,9 +70,14 @@ html, body { height: 100%; margin: 0; overflow: hidden; background: linear-gradi
 #mute .off, #mute[aria-pressed="true"] .on { display: none; }
 #mute[aria-pressed="true"] .off { display: inline; }
 #note { position: fixed; inset: 0; display: grid; place-items: center; padding: 24px; text-align: center; font: 18px/1.5 Georgia, serif; color: var(--ink); }
-#note[hidden] { display: none; }
-@media (max-width: 560px) { #next { bottom: 116px; } #other { bottom: 68px; } #home button { font-size: 25px; } } /* clear of the marks in the corner */
-@media (prefers-reduced-motion: reduce) { #next, #next.on, #next .arrow, #other.on, #home, #home.on, #home button.in, #home .name::after { transition: none; } #next.on .tag path { animation: none; fill: #f3b79c; } #next.on .arrow { animation: none; } }
+#note[hidden], #note:not([hidden]) ~ #wait { display: none; }
+/* while the first picture is being mixed: the seal, breathing. A quick start never shows it. */
+#wait { position: fixed; inset: 0; display: grid; place-items: center; pointer-events: none; color: var(--seal); opacity: 0; animation: breathe 1.7s .7s ease-in-out infinite alternate; }
+#wait.gone { animation: none; transition: opacity .5s ease-out; }
+#wait svg { width: 58px; height: 58px; transform: rotate(-3deg); }
+@keyframes breathe { from { opacity: 0; } to { opacity: .82; } }
+@media (max-width: 560px) { #next { bottom: calc(116px + env(safe-area-inset-bottom, 0px) * .5); } #other { bottom: calc(68px + env(safe-area-inset-bottom, 0px) * .5); } #home button { font-size: 25px; } } /* clear of the marks in the corner */
+@media (prefers-reduced-motion: reduce) { #wait { animation: breathe .01s .7s linear forwards; } #next, #next.on, #next .arrow, #other.on, #home, #home.on, #home button.in, #home .name::after { transition: none; } #next.on .tag path { animation: none; fill: #f3b79c; } #next.on .arrow { animation: none; } }
 </style>
 <script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js" } }</script>
 </head>
@@ -96,8 +104,17 @@ html, body { height: 100%; margin: 0; overflow: hidden; background: linear-gradi
   <svg viewBox="0 0 28 28" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path fill="currentColor" stroke-width="1.4" d="M4 11.2c1.500-.3 3-.2 4.400-.1 1.900-1.700 3.700-3.500 5.800-4.800.5 5 .4 10.200 0 15.300-2-1.200-3.900-2.900-5.700-4.700-1.500.1-3 .1-4.400-.1-.3-1.800-.3-3.700-.1-5.600z"/><g class="on" stroke-width="2"><path d="M18 10.500c1.500 2 1.600 4.800.1 7"/><path d="M21.400 7.700c3 3.600 3.100 8.900.2 12.600"/></g><path class="off" stroke-width="2.100" d="M18.600 11c1.900 2 3.800 4 5.800 5.900M24.300 10.900c-1.900 2.100-3.800 4.100-5.600 6.200"/></svg>
 </button>
 <p id="note" hidden>This painting needs WebGL 2, which this browser has switched off. Try it in a recent Chrome, Safari, Edge or Firefox.</p>
+<div id="wait" aria-hidden="true"><svg viewBox="0 0 64 64"><use href="#pine-seal"/></svg></div>
 <script>
 if (!document.createElement('canvas').getContext('webgl2')) document.getElementById('note').hidden = false;
+// an iPhone shows a white screen while an app from its home screen opens: give it a plain sheet of this paper instead
+if ('standalone' in navigator && !navigator.standalone) for (const wide of [0, 1]) {
+  const c = document.createElement('canvas'), k = devicePixelRatio, long = Math.max(screen.width, screen.height), short = Math.min(screen.width, screen.height); c.width = (wide ? long : short) * k; c.height = (wide ? short : long) * k;
+  const x = c.getContext('2d'), g = x.createLinearGradient(0, 0, 0, c.height); g.addColorStop(.4, '#f2e9d6'); g.addColorStop(1, '#cfc8b4'); x.fillStyle = g; x.fillRect(0, 0, c.width, c.height);
+  document.head.append(Object.assign(document.createElement('link'), { rel: 'apple-touch-startup-image', media: `(orientation: ${wide ? 'landscape' : 'portrait'})`, href: c.toDataURL() }));
+}
+// once it is open, put a copy by, so that it also opens without a connection
+if ('serviceWorker' in navigator) addEventListener('load', () => setTimeout(() => navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(r => r.active.postMessage('keep')).catch(() => {}), 3000));
 </script>
 <script type="module" src="js/main.js" onerror="const n=document.getElementById('note'); if (n.hidden) { n.textContent='Part of the painting did not load. Reload the page to try again.'; n.hidden=false; }"></script>
 </body>
